@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { ComponentEl, ConnectorEl, DrawEl, El, FrameEl, Head, ImageEl, Pt, ShapeEl, StickyEl, TextEl } from '@/types';
 import { currentBoard, getBoard, playbackRole, useElement, useStore } from '@/store';
-import { drawPath, resolveConnector, shapePath } from '@/lib/geometry';
+import { connectorSlots, drawPath, resolveConnector, shapePath } from '@/lib/geometry';
 import { fillOf, onFill, stickyBg, strokeOf } from '@/lib/colors';
 import { CATALOG_BY_ID } from '@/library/catalog';
 import { RichTextEditor, isDocEmpty, renderDocHTML } from '@/richtext';
@@ -245,7 +245,13 @@ function ConnectorView({ el, editing }: { el: ConnectorEl; editing: boolean }) {
   const map: Record<string, El> = {};
   if (a) map[a.id] = a;
   if (b) map[b.id] = b;
-  const r = resolveConnector(el, map);
+  // fan-out offsets depend on sibling connectors; a string keeps the subscription cheap to compare
+  const slotKey = useStore((s) => {
+    const sl = connectorSlots(currentBoard(s).elements)[el.id];
+    return sl ? `${sl[0]},${sl[1]}` : '0,0';
+  });
+  const [s0, s1] = slotKey.split(',').map(Number);
+  const r = resolveConnector(el, map, [s0, s1]);
   const stroke = strokeOf(el.color);
   const start = headPath(el.startHead, r.p1, r.startAngle, el.strokeWidth);
   const end = headPath(el.endHead, r.p2, r.endAngle, el.strokeWidth);

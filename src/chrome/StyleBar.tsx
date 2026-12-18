@@ -1,4 +1,7 @@
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Fragment, useCallback, useEffect, useId, useMemo, useRef, useState,
+  type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
+} from 'react';
 import {
   ALargeSmall, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical,
   AlignHorizontalDistributeCenter, AlignStartHorizontal, AlignStartVertical, AlignVerticalDistributeCenter,
@@ -63,8 +66,23 @@ function pickerSeed(color: Color | undefined): string {
 }
 
 /** Keep typing inside the bar's inputs away from the canvas shortcuts (Escape and Tab still reach the popover). */
-function keepLocal(e: KeyboardEvent) {
+function keepLocal(e: ReactKeyboardEvent) {
   if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation();
+}
+
+/**
+ * Radix closes (and unmounts) a popover or menu on Escape before the key reaches the canvas shortcuts, which
+ * would then clear the selection as well. One Escape closes one thing.
+ */
+const keepEscape = (e: KeyboardEvent) => e.stopPropagation();
+
+/** Keys pressed inside an open menu (arrows, type-ahead, Enter) belong to the menu, not to the canvas shortcuts. */
+const keepKeys = (e: ReactKeyboardEvent) => e.stopPropagation();
+
+/** Give focus to the panel itself rather than its first option, which would otherwise light up and show its tooltip. */
+function focusPanel(e: Event) {
+  e.preventDefault();
+  (e.currentTarget as HTMLElement | null)?.focus();
 }
 
 /**
@@ -309,8 +327,13 @@ function PanelButton({ label, onClick, children }: { label: string; onClick: () 
 }
 
 /** Icon button in the bar that opens a popover. Its tooltip stays out of the way while the popover is open. */
-function BarPopover({ label, trigger, className, children }: {
-  label: string; trigger: ReactNode; className?: string; children: ReactNode;
+function BarPopover({ label, trigger, className, autoFocus, children }: {
+  label: string;
+  trigger: ReactNode;
+  className?: string;
+  /** Focus the first field when the popover opens (used for search). */
+  autoFocus?: boolean;
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -331,6 +354,8 @@ function BarPopover({ label, trigger, className, children }: {
       <PopoverContent
         side="bottom" align="center" sideOffset={10} collisionPadding={12}
         className={cn('w-auto rounded-lg p-2', className)}
+        onOpenAutoFocus={autoFocus ? undefined : focusPanel}
+        onEscapeKeyDown={keepEscape}
       >
         {children}
       </PopoverContent>
@@ -525,6 +550,8 @@ function MoreMenu({ allLocked, opacity }: { allLocked: boolean; opacity: number 
       </Tooltip>
       <DropdownMenuContent
         align="end" sideOffset={10} className="w-52"
+        onKeyDown={keepKeys}
+        onEscapeKeyDown={keepEscape}
         onPointerDownCapture={() => { viaPointer.current = true; }}
         onKeyDownCapture={() => { viaPointer.current = false; }}
         onInteractOutside={() => { viaPointer.current = false; }}
@@ -559,7 +586,7 @@ function MoreMenu({ allLocked, opacity }: { allLocked: boolean; opacity: number 
           <DropdownMenuSubTrigger>
             <Blend {...ICON} />Opacity
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="min-w-32">
+          <DropdownMenuSubContent className="min-w-32" onKeyDown={keepKeys} onEscapeKeyDown={keepEscape}>
             <DropdownMenuRadioGroup
               value={opacity === undefined ? '' : String(opacity)}
               onValueChange={(pct) => store().updateElements(store().selection, { opacity: Number(pct) / 100 })}
@@ -713,7 +740,7 @@ export function StyleBar() {
           <ArrowLeftRight {...ICON} />
         </IconButton>
         {els.length === 1 && (
-          <IconButton label="Label" onClick={() => store().setEditing(connectors[0].id)}>
+          <IconButton label="Edit label" onClick={() => store().setEditing(connectors[0].id)}>
             <Type {...ICON} />
           </IconButton>
         )}
@@ -724,7 +751,7 @@ export function StyleBar() {
   if (components.length) {
     sections.push(['component', (
       <>
-        <BarPopover label="Component" trigger={<KindIcon {...ICON} />}>
+        <BarPopover autoFocus label="Component" trigger={<KindIcon {...ICON} />}>
           <KindPanel components={components} />
         </BarPopover>
         <Segmented
@@ -805,6 +832,12 @@ export function StyleBar() {
       // Clicking the bar must not take keyboard focus from the canvas. Popovers are portalled, so they are not
       // DOM children of the bar and their inputs still take focus normally.
       onMouseDown={(e) => { if (e.currentTarget.contains(e.target as Node)) e.preventDefault(); }}
+      // A focused control must get its own activation keys; the canvas shortcuts would otherwise take Enter
+      // (edit text) and Space (pan), or nudge the selection while the "more" menu is being opened.
+      onKeyDown={(e) => {
+        const opensMenu = e.key === 'ArrowDown' && (e.target as HTMLElement).getAttribute('aria-haspopup') === 'menu';
+        if (e.key === 'Enter' || e.key === ' ' || opensMenu) e.stopPropagation();
+      }}
       className="fr-surface fixed inset-x-0 top-16 z-30 mx-auto flex h-10 w-fit items-center gap-0.5 overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       style={{ maxWidth: 'calc(100vw - 24px)' }}
     >

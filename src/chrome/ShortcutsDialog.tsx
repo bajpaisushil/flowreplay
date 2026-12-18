@@ -139,7 +139,14 @@ export function ShortcutsDialog() {
   const open = useStore((s) => s.dialog === 'shortcuts');
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) useStore.getState().setDialog(null); }}>
-      <DialogContent className="grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-[760px]">
+      <DialogContent
+        className="grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-[760px]"
+        // focus the dialog itself rather than the close button, so opening with "?" doesn't flash a focus ring
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.target as HTMLElement | null)?.focus?.();
+        }}
+      >
         <DialogHeader className="border-b border-border px-5 pt-4 pb-3.5">
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>Everything on the canvas can be driven from the keyboard.</DialogDescription>

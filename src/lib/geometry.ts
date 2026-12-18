@@ -85,15 +85,15 @@ export function outlinePoint(el: El, toward: Pt): Pt {
 type Side = 'l' | 'r' | 't' | 'b';
 const NORMALS: Record<Side, Pt> = { l: { x: -1, y: 0 }, r: { x: 1, y: 0 }, t: { x: 0, y: -1 }, b: { x: 0, y: 1 } };
 
-function sideAnchor(el: El, side: Side): Pt {
+function sideAnchor(el: El, side: Side, off = 0): Pt {
   const cx = el.x + el.w / 2, cy = el.y + el.h / 2;
   let inset = 0;
   if (el.type === 'shape' && el.shape === 'parallelogram') inset = Math.min(el.w * 0.2, 24) / 2;
   switch (side) {
-    case 'l': return { x: el.x + inset, y: cy };
-    case 'r': return { x: el.x + el.w - inset, y: cy };
-    case 't': return { x: cx, y: el.y };
-    default: return { x: cx, y: el.y + el.h };
+    case 'l': return { x: el.x + inset, y: cy + off };
+    case 'r': return { x: el.x + el.w - inset, y: cy + off };
+    case 't': return { x: cx + off, y: el.y };
+    default: return { x: cx + off, y: el.y + el.h };
   }
 }
 
@@ -128,6 +128,55 @@ export interface Resolved {
 
 const GAP = 4;
 
+/** Offsets along the attached side for a connector's [from, to] ends. */
+export type Slot = [number, number];
+const NO_SLOT: Slot = [0, 0];
+const slotCache = new WeakMap<ElMap, Record<string, Slot>>();
+const spreadable = (el: El) => el.type !== 'shape' || el.shape === 'rect' || el.shape === 'cylinder' || el.shape === 'parallelogram';
+
+/**
+ * When several elbow/curved connectors use the same side of an element, fan their attachment points
+ * out along that side (ordered by where they lead) instead of stacking them on the midpoint.
+ * Cached per elements map, so it is computed once per document change.
+ */
+export function connectorSlots(els: ElMap): Record<string, Slot> {
+  const hit = slotCache.get(els);
+  if (hit) return hit;
+  const groups = new Map<string, { id: string; end: 0 | 1; key: number }[]>();
+  const push = (k: string, v: { id: string; end: 0 | 1; key: number }) => {
+    const list = groups.get(k);
+    if (list) list.push(v); else groups.set(k, [v]);
+  };
+  for (const c of Object.values(els)) {
+    if (c.type !== 'connector' || c.routing === 'straight') continue;
+    const a = c.from.bind ? els[c.from.bind] ?? null : null;
+    const b = c.to.bind ? els[c.to.bind] ?? null : null;
+    if (!a && !b) continue;
+    const pa: Pt = a ? { x: a.x + a.w / 2, y: a.y + a.h / 2 } : { x: c.from.x, y: c.from.y };
+    const pb: Pt = b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : { x: c.to.x, y: c.to.y };
+    const [sa, sb] = pickSides(a, pa, b, pb);
+    if (a && spreadable(a)) push(`${a.id}:${sa}`, { id: c.id, end: 0, key: sa === 'l' || sa === 'r' ? pb.y : pb.x });
+    if (b && spreadable(b)) push(`${b.id}:${sb}`, { id: c.id, end: 1, key: sb === 'l' || sb === 'r' ? pa.y : pa.x });
+  }
+  const out: Record<string, Slot> = {};
+  for (const [key, list] of groups) {
+    if (list.length < 2) continue;
+    const cut = key.lastIndexOf(':');
+    const el = els[key.slice(0, cut)];
+    const side = key.slice(cut + 1);
+    if (!el) continue;
+    const len = side === 'l' || side === 'r' ? el.h : el.w;
+    const gap = Math.min(22, (len * 0.6) / (list.length - 1));
+    list.sort((p, q) => p.key - q.key);
+    list.forEach((item, i) => {
+      const slot = (out[item.id] ??= [0, 0]);
+      slot[item.end] = Math.round((i - (list.length - 1) / 2) * gap * 10) / 10;
+    });
+  }
+  slotCache.set(els, out);
+  return out;
+}
+
 function roundedPolyline(pts: Pt[], radius = 10): string {
   if (pts.length < 3) return `M${pts[0].x} ${pts[0].y} L${pts[pts.length - 1].x} ${pts[pts.length - 1].y}`;
   let d = `M${pts[0].x} ${pts[0].y}`;
@@ -159,7 +208,7 @@ function polylineMid(pts: Pt[]): Pt {
   return pts[0];
 }
 
-export function resolveConnector(c: ConnectorEl, els: ElMap): Resolved {
+export function resolveConnector(c: ConnectorEl, els: ElMap, slot?: Slot): Resolved {
   const a = c.from.bind ? els[c.from.bind] ?? null : null;
   const b = c.to.bind ? els[c.to.bind] ?? null : null;
   const pa: Pt = a ? { x: a.x + a.w / 2, y: a.y + a.h / 2 } : { x: c.from.x, y: c.from.y };
@@ -181,8 +230,9 @@ export function resolveConnector(c: ConnectorEl, els: ElMap): Resolved {
 
   const [sa, sb] = pickSides(a, pa, b, pb);
   const na = NORMALS[sa], nb = NORMALS[sb];
-  let p1 = a ? sideAnchor(a, sa) : pa;
-  let p2 = b ? sideAnchor(b, sb) : pb;
+  const sl = slot ?? connectorSlots(els)[c.id] ?? NO_SLOT;
+  let p1 = a ? sideAnchor(a, sa, sl[0]) : pa;
+  let p2 = b ? sideAnchor(b, sb, sl[1]) : pb;
   if (a) p1 = { x: p1.x + na.x * GAP, y: p1.y + na.y * GAP };
   if (b) p2 = { x: p2.x + nb.x * GAP, y: p2.y + nb.y * GAP };
 

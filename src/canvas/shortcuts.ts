@@ -19,7 +19,9 @@ export function installShortcuts(): () => void {
     const s = useStore.getState();
     if (s.playback) return; // the player owns the keyboard
     if (isEditable(e.target)) return;
-    if (document.querySelector('[role="dialog"]')) return;
+    // A menu, popover or dialog that already consumed the key (e.g. Escape to close) owns it.
+    if (e.defaultPrevented) return;
+    if (document.querySelector('[role="dialog"],[role="menu"],[role="listbox"]')) return;
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     const done = () => { e.preventDefault(); e.stopPropagation(); };

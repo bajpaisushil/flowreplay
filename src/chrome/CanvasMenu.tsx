@@ -141,7 +141,13 @@ export function CanvasMenu({ children }: { children: ReactNode }) {
       <ContextMenuTrigger asChild disabled={playing} onContextMenu={remember}>
         {children}
       </ContextMenuTrigger>
-      <ContextMenuContent className="w-auto min-w-56">
+      <ContextMenuContent
+        className="w-auto min-w-56"
+        // Keys pressed in the open menu belong to the menu: without this the canvas shortcuts would also nudge
+        // the selection on arrow keys, and clear it on the Escape that closes the menu.
+        onKeyDown={(e) => e.stopPropagation()}
+        onEscapeKeyDown={(e) => e.stopPropagation()}
+      >
         <MenuItems at={at} />
       </ContextMenuContent>
     </ContextMenu>
