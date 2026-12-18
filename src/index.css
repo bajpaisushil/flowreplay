@@ -1,0 +1,194 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #1a1a1e;
+  --card: #ffffff;
+  --card-foreground: #1a1a1e;
+  --popover: #ffffff;
+  --popover-foreground: #1a1a1e;
+  --primary: #5b5bd6;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f3f5;
+  --secondary-foreground: #1a1a1e;
+  --muted: #f3f3f5;
+  --muted-foreground: #6f6f78;
+  --accent: #efeff2;
+  --accent-foreground: #1a1a1e;
+  --destructive: #dc2626;
+  --border: #e5e5ea;
+  --input: #e5e5ea;
+  --ring: #5b5bd6;
+
+  /* canvas */
+  --canvas: #fafafb;
+  --canvas-dot: #d6d6dc;
+  --sel: #5b5bd6;
+
+  /* element palette: stroke / tint fill / solid fill / text on solid */
+  --c-ink: #1f2328;     --c-ink-tint: #f1f2f4;     --c-ink-solid: #1f2328;     --c-ink-on: #ffffff;
+  --c-gray: #6b7280;    --c-gray-tint: #f1f2f4;    --c-gray-solid: #6b7280;    --c-gray-on: #ffffff;
+  --c-red: #dc2626;     --c-red-tint: #fee4e2;     --c-red-solid: #dc2626;     --c-red-on: #ffffff;
+  --c-orange: #ea580c;  --c-orange-tint: #ffedd5;  --c-orange-solid: #ea580c;  --c-orange-on: #ffffff;
+  --c-amber: #b7791f;   --c-amber-tint: #fef3c7;   --c-amber-solid: #d97706;   --c-amber-on: #ffffff;
+  --c-green: #15803d;   --c-green-tint: #dcfce7;   --c-green-solid: #16a34a;   --c-green-on: #ffffff;
+  --c-teal: #0f766e;    --c-teal-tint: #ccfbf1;    --c-teal-solid: #0d9488;    --c-teal-on: #ffffff;
+  --c-blue: #2563eb;    --c-blue-tint: #dbeafe;    --c-blue-solid: #2563eb;    --c-blue-on: #ffffff;
+  --c-violet: #7c3aed;  --c-violet-tint: #ede9fe;  --c-violet-solid: #7c3aed;  --c-violet-on: #ffffff;
+  --c-pink: #db2777;    --c-pink-tint: #fce7f3;    --c-pink-solid: #db2777;    --c-pink-on: #ffffff;
+}
+
+.dark {
+  --background: #18181b;
+  --foreground: #ededf0;
+  --card: #1c1c20;
+  --card-foreground: #ededf0;
+  --popover: #1e1e22;
+  --popover-foreground: #ededf0;
+  --primary: #7c7cf0;
+  --primary-foreground: #ffffff;
+  --secondary: #26262b;
+  --secondary-foreground: #ededf0;
+  --muted: #26262b;
+  --muted-foreground: #a0a0ab;
+  --accent: #2a2a30;
+  --accent-foreground: #ededf0;
+  --destructive: #ef4444;
+  --border: #2f2f35;
+  --input: #2f2f35;
+  --ring: #7c7cf0;
+
+  --canvas: #111114;
+  --canvas-dot: #2c2c33;
+  --sel: #8b8bf5;
+
+  --c-ink: #e6e7ea;     --c-ink-tint: #26272c;     --c-ink-solid: #e6e7ea;     --c-ink-on: #16161a;
+  --c-gray: #9ca3af;    --c-gray-tint: #26272c;    --c-gray-solid: #6b7280;    --c-gray-on: #ffffff;
+  --c-red: #f87171;     --c-red-tint: #3a1c1e;     --c-red-solid: #dc2626;     --c-red-on: #ffffff;
+  --c-orange: #fb923c;  --c-orange-tint: #3a2414;  --c-orange-solid: #ea580c;  --c-orange-on: #ffffff;
+  --c-amber: #fbbf24;   --c-amber-tint: #372b10;   --c-amber-solid: #d97706;   --c-amber-on: #ffffff;
+  --c-green: #4ade80;   --c-green-tint: #15301e;   --c-green-solid: #16a34a;   --c-green-on: #ffffff;
+  --c-teal: #2dd4bf;    --c-teal-tint: #11302d;    --c-teal-solid: #0d9488;    --c-teal-on: #ffffff;
+  --c-blue: #60a5fa;    --c-blue-tint: #172a4a;    --c-blue-solid: #2563eb;    --c-blue-on: #ffffff;
+  --c-violet: #a78bfa;  --c-violet-tint: #2a2150;  --c-violet-solid: #7c3aed;  --c-violet-on: #ffffff;
+  --c-pink: #f472b6;    --c-pink-tint: #3b1a2b;    --c-pink-solid: #db2777;    --c-pink-on: #ffffff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-canvas: var(--canvas);
+  --color-sel: var(--sel);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.08);
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html, body, #root { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--canvas);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  ::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); }
+}
+
+/* Floating chrome surface used by toolbars and panels */
+.fr-surface {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-float);
+}
+.dark .fr-surface { box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35); }
+
+/* ---------- canvas ---------- */
+.fr-canvas {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--canvas);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+.fr-canvas.grid-on {
+  background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1.2px);
+}
+#fr-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.fr-el { position: absolute; box-sizing: border-box; transition: opacity 0.35s ease; }
+.fr-el[data-role='dim'] { opacity: 0.16 !important; }
+.fr-el[data-role='visited'] { opacity: 0.55 !important; }
+.fr-el[data-role='active'] { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--sel) 55%, transparent)); }
+.fr-el[data-role='active'] .fr-conn-line { stroke-dasharray: 8 6; animation: fr-march 0.6s linear infinite; }
+@keyframes fr-march { to { stroke-dashoffset: -14; } }
+
+.fr-label {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.3;
+  outline: none;
+  min-width: 4px;
+  cursor: inherit;
+}
+.fr-label[contenteditable] { cursor: text; user-select: text; -webkit-user-select: text; }
+.fr-editing { user-select: text; -webkit-user-select: text; cursor: text; }
+
+.fr-handle {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  background: var(--background);
+  border: 1.5px solid var(--sel);
+  border-radius: 2.5px;
+  pointer-events: auto;
+}
+.fr-handle.round { border-radius: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+.fr-port {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--sel);
+  border: 2px solid var(--background);
+  opacity: 0.55;
+  pointer-events: auto;
+  cursor: crosshair;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.fr-port:hover { opacity: 1; transform: scale(1.35); }

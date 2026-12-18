@@ -1,0 +1,371 @@
+/* FlowReplay rich text — shared by the live editor (.fr-rt.ProseMirror) and static HTML (.fr-rt). */
+
+.fr-rt {
+  line-height: 1.5;
+  font-family: var(--font-sans);
+  word-break: break-word;
+  overflow-wrap: break-word;
+  outline: none;
+  min-width: 1ch;
+  /* same whitespace / ligature handling ProseMirror applies, so static and editing match */
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+
+  --fr-hl-keyword: #cf222e;
+  --fr-hl-string: #0a3069;
+  --fr-hl-number: #0550ae;
+  --fr-hl-comment: #6e7781;
+  --fr-hl-title: #8250df;
+  --fr-hl-attr: #0550ae;
+  --fr-hl-type: #953800;
+  --fr-hl-literal: #0550ae;
+  --fr-hl-meta: #57606a;
+  --fr-hl-tag: #116329;
+}
+.dark .fr-rt {
+  --fr-hl-keyword: #ff7b72;
+  --fr-hl-string: #a5d6ff;
+  --fr-hl-number: #79c0ff;
+  --fr-hl-comment: #8b949e;
+  --fr-hl-title: #d2a8ff;
+  --fr-hl-attr: #79c0ff;
+  --fr-hl-type: #ffa657;
+  --fr-hl-literal: #79c0ff;
+  --fr-hl-meta: #9aa4af;
+  --fr-hl-tag: #7ee787;
+}
+
+/* live editor root */
+.fr-rt.ProseMirror {
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  font-feature-settings: inherit;
+}
+.fr-rt:focus,
+.fr-rt:focus-visible,
+.fr-rt .ProseMirror {
+  outline: none;
+}
+.fr-rt p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  pointer-events: none;
+  float: left;
+  height: 0;
+  opacity: 0.7;
+}
+.fr-rt .ProseMirror-selectednode {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.fr-rt:not(.ProseMirror) input {
+  pointer-events: none;
+}
+
+/* ---------- block rhythm ---------- */
+.fr-rt :where(p, h1, h2, h3, ul, ol, li, blockquote, pre, hr, table) {
+  margin: 0;
+}
+.fr-rt > * + *,
+.fr-rt li > * + *,
+.fr-rt blockquote > * + *,
+.fr-rt td > * + *,
+.fr-rt th > * + * {
+  margin-top: 0.45em;
+}
+.fr-rt li + li,
+.fr-rt li > ul,
+.fr-rt li > ol {
+  margin-top: 0.2em;
+}
+.fr-rt > .ProseMirror-gapcursor {
+  margin-top: 0;
+}
+
+/* ---------- headings ---------- */
+.fr-rt h1,
+.fr-rt h2,
+.fr-rt h3 {
+  font-family: inherit;
+  color: inherit;
+}
+.fr-rt h1 {
+  font-size: 1.75em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.fr-rt h2 {
+  font-size: 1.35em;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.fr-rt h3 {
+  font-size: 1.12em;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
+/* ---------- inline ---------- */
+.fr-rt strong,
+.fr-rt b {
+  font-weight: 700;
+}
+.fr-rt :where(h1, h2, h3) strong {
+  font-weight: 800;
+}
+.fr-rt em {
+  font-style: italic;
+}
+.fr-rt u {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.fr-rt s {
+  text-decoration: line-through;
+}
+.fr-rt a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.fr-rt code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+  font-variant-ligatures: none;
+}
+
+/* ---------- lists ---------- */
+.fr-rt ul,
+.fr-rt ol {
+  padding-left: 1.4em;
+}
+.fr-rt ul {
+  list-style: disc outside;
+}
+.fr-rt ul ul {
+  list-style-type: circle;
+}
+.fr-rt ul ul ul {
+  list-style-type: square;
+}
+.fr-rt ol {
+  list-style: decimal outside;
+}
+.fr-rt ol ol {
+  list-style-type: lower-alpha;
+}
+.fr-rt ol ol ol {
+  list-style-type: lower-roman;
+}
+.fr-rt li {
+  display: list-item;
+}
+.fr-rt li::marker {
+  color: color-mix(in srgb, currentColor 62%, transparent);
+}
+
+/* task list */
+.fr-rt ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+.fr-rt ul[data-type='taskList'] > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+.fr-rt ul[data-type='taskList'] > li > label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 1.5em;
+  margin-top: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fr-rt ul[data-type='taskList'] > li > label > span {
+  display: none;
+}
+.fr-rt ul[data-type='taskList'] > li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
+}
+.fr-rt ul[data-type='taskList'] > li > div > * + * {
+  margin-top: 0.45em;
+}
+.fr-rt ul[data-type='taskList'] > li > div > ul,
+.fr-rt ul[data-type='taskList'] > li > div > ol {
+  margin-top: 0.2em;
+}
+.fr-rt ul[data-type='taskList'] input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: block;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 0.25em;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.fr-rt ul[data-type='taskList'] input[type='checkbox']:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.9 8.3l2.7 2.7 5.5-5.8' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.fr-rt ul[data-type='taskList'] > li[data-checked='true'] > div {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+/* ---------- code block ---------- */
+.fr-rt pre {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  line-height: 1.55;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75em 0.9em;
+  white-space: pre;
+  overflow-x: auto;
+  word-break: normal;
+  overflow-wrap: normal;
+  tab-size: 2;
+  font-variant-ligatures: none;
+}
+.fr-rt pre code {
+  display: block;
+  font-family: inherit;
+  font-size: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: inherit;
+  white-space: inherit;
+}
+
+.fr-rt .hljs-keyword,
+.fr-rt .hljs-selector-tag,
+.fr-rt .hljs-doctag,
+.fr-rt .hljs-template-tag,
+.fr-rt .hljs-meta .hljs-keyword {
+  color: var(--fr-hl-keyword);
+}
+.fr-rt .hljs-string,
+.fr-rt .hljs-regexp,
+.fr-rt .hljs-char,
+.fr-rt .hljs-meta .hljs-string {
+  color: var(--fr-hl-string);
+}
+.fr-rt .hljs-number {
+  color: var(--fr-hl-number);
+}
+.fr-rt .hljs-comment,
+.fr-rt .hljs-quote {
+  color: var(--fr-hl-comment);
+  font-style: italic;
+}
+.fr-rt .hljs-title,
+.fr-rt .hljs-section,
+.fr-rt .hljs-function .hljs-title {
+  color: var(--fr-hl-title);
+}
+.fr-rt .hljs-attr,
+.fr-rt .hljs-attribute,
+.fr-rt .hljs-property,
+.fr-rt .hljs-variable,
+.fr-rt .hljs-template-variable,
+.fr-rt .hljs-selector-class,
+.fr-rt .hljs-selector-id,
+.fr-rt .hljs-selector-attr,
+.fr-rt .hljs-selector-pseudo {
+  color: var(--fr-hl-attr);
+}
+.fr-rt .hljs-type,
+.fr-rt .hljs-built_in,
+.fr-rt .hljs-title.class_,
+.fr-rt .hljs-params .hljs-type {
+  color: var(--fr-hl-type);
+}
+.fr-rt .hljs-literal,
+.fr-rt .hljs-symbol,
+.fr-rt .hljs-bullet {
+  color: var(--fr-hl-literal);
+}
+.fr-rt .hljs-meta,
+.fr-rt .hljs-punctuation,
+.fr-rt .hljs-operator {
+  color: var(--fr-hl-meta);
+}
+.fr-rt .hljs-name,
+.fr-rt .hljs-tag .hljs-name {
+  color: var(--fr-hl-tag);
+}
+.fr-rt .hljs-emphasis {
+  font-style: italic;
+}
+.fr-rt .hljs-strong {
+  font-weight: 700;
+}
+
+/* ---------- quote / rule ---------- */
+.fr-rt blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 0.9em;
+  color: var(--muted-foreground);
+}
+.fr-rt hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  height: 0;
+}
+
+/* ---------- tables ---------- */
+.fr-rt table {
+  border-collapse: collapse;
+  border-spacing: 0;
+  table-layout: auto;
+}
+.fr-rt td,
+.fr-rt th {
+  position: relative;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  padding: 0.35em 0.6em;
+  min-width: 3.5em;
+  text-align: left;
+  vertical-align: top;
+}
+.fr-rt th {
+  background-color: var(--muted);
+  font-weight: 600;
+}
+.fr-rt .selectedCell {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--primary) 16%, transparent),
+    color-mix(in srgb, var(--primary) 16%, transparent)
+  );
+}
