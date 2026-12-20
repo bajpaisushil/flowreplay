@@ -4,14 +4,14 @@ A visual workspace for software thinking: draw, write, connect and **explain** s
 
 **Open → Think → Draw → Write → Connect → Explain.**
 
-Frontend-only. No backend, no account, no external services. Everything is stored locally in your browser (IndexedDB).
+Frontend-only. No backend, no account. Everything is stored locally in your browser (IndexedDB). The only network request is the library's public AI model list ([below](#ai-model-list)).
 
 ## What it does
 
 - **Infinite canvas** — pan, zoom, multi-select, drag, resize, group, align/distribute, snap to grid, copy/paste, duplicate, undo/redo, right-click menu, multiple boards per document.
 - **Drawing tools** — select, hand, text, sticky note, rectangle, ellipse, diamond, pen, arrow, line, image, frame/section. Every tool has a single-key shortcut.
 - **Writing is first-class** — double-click anywhere and type. Rich text blocks with headings, lists, checklists, inline code, syntax-highlighted code blocks, tables, links, colours and Markdown shortcuts (`#`, `-`, `1.`, `[ ]`, ```` ``` ````, `>`).
-- **Architecture component library** — frontend, backend, gateway, database, cache, queue, auth, CDN, load balancer, AI model, vector DB, RAG pipeline parts and more, plus ready-made patterns (three-tier app, cache-aside, pub/sub, RAG…).
+- **Architecture component library** — frontend, backend, gateway, database, cache, queue, auth, CDN, load balancer, serverless, search, team chat, email, payments, AI model and agent, vector DB, RAG pipeline parts and more, plus ready-made patterns (three-tier app, cache-aside, pub/sub, RAG…). Search also finds about 200 well-known products by name (Slack, Stripe, GitHub, PostgreSQL, Kafka, Auth0…) and the latest AI models (GPT, Claude, Gemini, Grok, Mistral, DeepSeek, Qwen…); anything else becomes a custom component straight from the search box.
 - **Connectors that stay attached** — straight, elbow or curved; arrowheads, labels, dashed/dotted lines. Drag from the dots on a selected node to connect, or click a dot to add a connected copy.
 - **Workflow builder** — start/end, action, decision, input/output and custom nodes with labelled conditional branches.
 - **FlowReplay walkthroughs** — turn any diagram into a step-by-step explanation. Generate steps from the connections automatically or author them by hand, reorder them, then play: the active components and connectors light up, everything else dims, the camera follows, with previous / next / play / pause and adjustable speed.
@@ -27,6 +27,10 @@ npm run dev      # http://localhost:5173
 npm run build    # type-check + production build in dist/
 npm run preview  # serve the production build
 ```
+
+## AI model list
+
+The library's AI models come from OpenRouter's free public catalogue (`https://openrouter.ai/api/v1/models`, no key needed). The app fetches it when the library opens and its list is more than a day old, caches it in localStorage (`flowreplay:models`), and falls back to a copy bundled with the app when offline. The request carries no cookies, no referrer and nothing about you or your documents. Refresh the bundled copy with `npm run models:snapshot` (Node 22.18+).
 
 ## Deploy
 
@@ -55,7 +59,7 @@ src/
   lib/                   geometry (routing, bounds), factories, colours
   canvas/                canvas engine, element views, selection overlay, shortcuts, clipboard
   richtext/              Tiptap editor + static renderer
-  library/               component catalogue, workflow nodes, patterns, templates
+  library/               component catalogue, named services, AI model list, workflow nodes, patterns, templates
   replay/                walkthrough editor, player, HTML export
   persist/               IndexedDB (Dexie), autosave, documents
   export/                PNG / SVG / JSON

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Search, X } from 'lucide-react';
+import { Plus, RefreshCw, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -8,8 +8,11 @@ import { rectOf, shapePath, unionRects } from '@/lib/geometry';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/store';
 import type { Color, ConnectorEnd, El, ShapeKind } from '@/types';
-import { CATALOG, CATEGORIES, type CatalogItem } from './catalog';
+import { refreshModels, useModelList, type ModelList } from './aiModels';
+import { CATALOG, CATALOG_BY_ID, CATEGORIES, POPULAR_SERVICES, type CatalogItem, type NamedService } from './catalog';
 import { buildLibraryItem, setDragPayload, type LibPayload } from './dnd';
+import { latestByProvider, type AiModel } from './modelList';
+import { matchScore, searchModels, searchServices, searchTerms } from './search';
 import { FLOW_NODES, type FlowNodeDef } from './flowNodes';
 import { PATTERNS, type Pattern } from './patterns';
 
@@ -85,33 +88,185 @@ const SCROLL = 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2 [scr
 
 // ---------- components ----------
 
-function ComponentItem({ item }: { item: CatalogItem }) {
+const LLM = CATALOG_BY_ID.llm as CatalogItem;
+/** Grid labels wrap to a second line rather than cut words like "Serverless Function" short. */
+const LABEL = 'line-clamp-2 min-w-0 break-words';
+const SERVICE_CAP = 10;
+const MODEL_CAP = 6;
+
+const servicePayload = (s: NamedService): LibPayload => ({ kind: 'component', id: s.kind, text: s.name });
+const modelPayload = (m: AiModel): LibPayload => ({ kind: 'component', id: 'llm', text: m.name, sub: m.provider });
+const customPayload = (name: string): LibPayload => ({ kind: 'component', id: 'custom', text: name });
+
+function IconChip({ item }: { item: CatalogItem }) {
   const Icon = item.icon;
   return (
+    <span
+      className="grid size-6 shrink-0 place-items-center rounded-md"
+      style={{ background: fillOf(item.color, 'tint'), color: strokeOf(item.color) }}
+    >
+      <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+    </span>
+  );
+}
+
+function ComponentItem({ item }: { item: CatalogItem }) {
+  return (
     <LibItem payload={{ kind: 'component', id: item.id }} title={item.label} className={GRID_ITEM}>
-      <span
-        className="grid size-6 shrink-0 place-items-center rounded-md"
-        style={{ background: fillOf(item.color, 'tint'), color: strokeOf(item.color) }}
-      >
-        <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      <span className="truncate">{item.label}</span>
+      <IconChip item={item} />
+      <span className={LABEL}>{item.label}</span>
     </LibItem>
   );
 }
 
+/** A named product, added as the generic component of its kind with the product's name as the label. */
+function ServiceItem({ service }: { service: NamedService }) {
+  const item = CATALOG_BY_ID[service.kind];
+  if (!item) return null;
+  return (
+    <LibItem payload={servicePayload(service)} title={`${service.name} · ${item.label}`} className={GRID_ITEM}>
+      <IconChip item={item} />
+      <span className={LABEL}>{service.name}</span>
+    </LibItem>
+  );
+}
+
+const MONTH = new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric' });
+const DAY = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+function ModelItem({ model }: { model: AiModel }) {
+  const added = model.created ? ` · added ${MONTH.format(model.created * 1000)}` : '';
+  return (
+    <LibItem payload={modelPayload(model)} title={`${model.name} · ${model.provider}${added}`} className={GRID_ITEM}>
+      <IconChip item={LLM} />
+      <span className="min-w-0 flex-1 truncate">{model.name}</span>
+      <span className="max-w-[42%] shrink-0 truncate text-[11px] text-muted-foreground">{model.provider}</span>
+    </LibItem>
+  );
+}
+
+function CustomItem({ name }: { name: string }) {
+  return (
+    <LibItem payload={customPayload(name)} title={`Add “${name}” as a component`} className={GRID_ITEM}>
+      <span className="grid size-6 shrink-0 place-items-center rounded-md border border-dashed border-muted-foreground/45 text-muted-foreground">
+        <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 truncate">
+        Add “<span className="font-medium">{name}</span>” as a component
+      </span>
+    </LibItem>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h3 className="px-1.5 pt-2.5 pb-1 text-[10.5px] font-medium tracking-wider text-muted-foreground uppercase">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function MoreButton({ count, onClick }: { count: number; onClick(): void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mt-0.5 w-full rounded-md px-1.5 py-1 text-left text-[11.5px] text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+    >
+      Show {count} more
+    </button>
+  );
+}
+
+function ago(at: number): string {
+  const min = Math.round((Date.now() - at) / 60_000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
+}
+
+const SOURCE_NOTE = "AI models come from OpenRouter's free public catalogue and refresh at most once a day. Nothing about you or your documents is sent.";
+
+/** Where the model list came from, with a manual refresh. */
+function ModelSource({ list }: { list: ModelList }) {
+  const loading = list.status === 'loading';
+  const live = list.source === 'live';
+  const label = loading
+    ? 'Checking OpenRouter…'
+    : list.status === 'error'
+      ? `Offline · ${live ? `updated ${ago(list.at)}` : `list from ${DAY.format(list.at)}`}`
+      : live
+        ? `Updated ${ago(list.at)} from OpenRouter`
+        : `Built-in list · ${DAY.format(list.at)}`;
+  return (
+    <div className="flex items-center gap-1 px-1.5 pt-1 text-[11px] leading-4 text-muted-foreground">
+      <span className="min-w-0 flex-1 truncate" title={SOURCE_NOTE}>{label}</span>
+      <button
+        type="button"
+        aria-label="Refresh AI models"
+        title="Refresh AI models"
+        disabled={loading}
+        onClick={() => void refreshModels()}
+        className="grid size-5 shrink-0 place-items-center rounded outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-60"
+      >
+        <RefreshCw size={12} strokeWidth={1.75} className={loading ? 'animate-spin' : undefined} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 function ComponentsPane({ query, setQuery }: { query: string; setQuery(q: string): void }) {
-  const groups = useMemo(() => {
-    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    const matches = (c: CatalogItem) => {
-      const hay = `${c.label} ${c.keywords ?? ''}`.toLowerCase();
-      return terms.every((t) => hay.includes(t));
-    };
-    return CATEGORIES.map((category) => ({
-      category,
-      items: CATALOG.filter((c) => c.category === category && matches(c)),
-    })).filter((g) => g.items.length > 0);
-  }, [query]);
+  const raw = query.trim();
+  const terms = useMemo(() => searchTerms(raw), [raw]);
+  const searching = terms.length > 0;
+  const modelList = useModelList();
+  // "Show more" applies to the query it was clicked for
+  const [expanded, setExpanded] = useState<{ q: string; services: boolean; models: boolean }>({ q: '', services: false, models: false });
+  const isOpen = (k: 'services' | 'models') => expanded.q === raw && expanded[k];
+  const expand = (k: 'services' | 'models') =>
+    setExpanded((e) => ({ ...(e.q === raw ? e : { services: false, models: false }), q: raw, [k]: true }));
+
+  const groups = useMemo(
+    () =>
+      CATEGORIES.map((category) => ({
+        category,
+        items: CATALOG.filter((c) => c.category === category && matchScore(`${c.label} ${c.keywords ?? ''}`, terms) >= 0),
+      })).filter((g) => g.items.length > 0),
+    [terms],
+  );
+  const services = useMemo(() => (searching ? searchServices(terms) : POPULAR_SERVICES), [searching, terms]);
+  const models = useMemo(
+    () => (searching ? searchModels(modelList.models, terms) : latestByProvider(modelList.models)),
+    [searching, terms, modelList.models],
+  );
+
+  /** What Enter adds: an exact name, then a component whose name starts with the query, then the first match. */
+  const best = useMemo<LibPayload | null>(() => {
+    if (!searching) return null;
+    const q = raw.toLowerCase();
+    const service = services.find((s) => s.name.toLowerCase() === q);
+    if (service) return servicePayload(service);
+    const model = models.find((m) => m.name.toLowerCase() === q);
+    if (model) return modelPayload(model);
+    const generic = groups.flatMap((g) => g.items);
+    const startsWith = (name: string) => name.toLowerCase().startsWith(q);
+    const g0 = generic.find((c) => startsWith(c.label));
+    if (g0) return { kind: 'component', id: g0.id };
+    const s0 = services.find((s) => startsWith(s.name));
+    if (s0) return servicePayload(s0);
+    const m0 = models.find((m) => startsWith(m.name));
+    if (m0) return modelPayload(m0);
+    if (generic[0]) return { kind: 'component', id: generic[0].id };
+    if (services[0]) return servicePayload(services[0]);
+    if (models[0]) return modelPayload(models[0]);
+    return customPayload(raw);
+  }, [searching, raw, groups, services, models]);
+
+  const shownServices = searching && !isOpen('services') ? services.slice(0, SERVICE_CAP) : services;
+  const shownModels = searching && !isOpen('models') ? models.slice(0, MODEL_CAP) : models;
+  const nothing = searching && !groups.length && !services.length && !models.length;
 
   return (
     <>
@@ -127,14 +282,19 @@ function ComponentsPane({ query, setQuery }: { query: string; setQuery(q: string
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              // keep typing out of the canvas shortcuts; Escape clears, then leaves the field
+              // keep typing out of the canvas shortcuts; Enter adds the best match; Escape clears, then leaves the field
               e.stopPropagation();
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.repeat && best) {
+                e.preventDefault();
+                insertFromLibrary(best);
+                return;
+              }
               if (e.key !== 'Escape') return;
               if (query) setQuery('');
               else e.currentTarget.blur();
             }}
-            placeholder="Search components"
-            aria-label="Search components"
+            placeholder="Search, e.g. Slack, GPT"
+            aria-label="Search components, services and AI models"
             autoComplete="off"
             spellCheck={false}
             className="pr-8 pl-8 max-sm:text-[16px]"
@@ -154,21 +314,49 @@ function ComponentsPane({ query, setQuery }: { query: string; setQuery(q: string
       </div>
       <div className={SCROLL}>
         {groups.map((g) => (
-          <section key={g.category} aria-label={g.category}>
-            <h3 className="px-1.5 pt-2.5 pb-1 text-[10.5px] font-medium tracking-wider text-muted-foreground uppercase">
-              {g.category}
-            </h3>
+          <Section key={g.category} title={g.category}>
             <div className="grid grid-cols-2 gap-0.5">
               {g.items.map((item) => (
                 <ComponentItem key={item.id} item={item} />
               ))}
             </div>
-          </section>
+          </Section>
         ))}
-        {groups.length === 0 && (
-          <p className="px-1.5 py-6 text-center text-[12px] text-muted-foreground">
-            No components match “{query.trim()}”.
-          </p>
+
+        {shownServices.length > 0 && (
+          <Section title={searching ? 'Services' : 'Popular services'}>
+            <div className="grid grid-cols-2 gap-0.5">
+              {shownServices.map((s) => (
+                <ServiceItem key={`${s.kind}:${s.name}`} service={s} />
+              ))}
+            </div>
+            {shownServices.length < services.length && (
+              <MoreButton count={services.length - shownServices.length} onClick={() => expand('services')} />
+            )}
+          </Section>
+        )}
+
+        {shownModels.length > 0 && (
+          <Section title={searching ? 'AI models' : 'Latest AI models'}>
+            <div className="flex flex-col gap-0.5">
+              {shownModels.map((m) => (
+                <ModelItem key={`${m.provider}|${m.name}`} model={m} />
+              ))}
+            </div>
+            {shownModels.length < models.length && (
+              <MoreButton count={models.length - shownModels.length} onClick={() => expand('models')} />
+            )}
+          </Section>
+        )}
+        {(!searching || shownModels.length > 0) && <ModelSource list={modelList} />}
+
+        {searching && (
+          <div className="mt-2 border-t border-border pt-1.5">
+            {nothing && (
+              <p className="px-1.5 pt-1 pb-1.5 text-[12px] text-muted-foreground">No matches for “{raw}”.</p>
+            )}
+            <CustomItem name={raw} />
+          </div>
         )}
       </div>
     </>
