@@ -341,7 +341,7 @@ function ComponentIconView({ el, editing }: { el: ComponentEl; editing: boolean 
           }}
         >
           <Label
-            id={el.id} text={el.text} editing={editing} placeholder={editing ? 'Label' : undefined}
+            id={el.id} text={el.text} editing={editing}
             style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.25, textAlign: 'center', color: 'var(--foreground)', pointerEvents: 'auto' }}
           />
           {el.sub && (
@@ -395,7 +395,7 @@ function ComponentCardView({ el, editing }: { el: ComponentEl; editing: boolean 
         </div>
         <div style={{ minWidth: 0, flex: tile ? 'none' : 1, maxWidth: '100%' }}>
           <Label
-            id={el.id} text={el.text} editing={editing} placeholder="Component"
+            id={el.id} text={el.text} editing={editing}
             style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.25, textAlign: tile ? 'center' : 'left', color: fg }}
           />
           {el.sub && (
