@@ -20,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { COLOR_NAMES, fillOf, strokeOf } from '@/lib/colors';
 import { cn, isMac, modKey } from '@/lib/utils';
 import { CATALOG, CATALOG_BY_ID, CATEGORIES, type CatalogItem } from '@/library/catalog';
-import { BrandLogo, LOGO_TILE } from '@/library/BrandLogo';
+import { BrandLogo, logoSize, logoTile } from '@/library/BrandLogo';
 import { useBrand, useBrands } from '@/library/brands';
 import { ICON_SIZE } from '@/library/dnd';
 import { generateSteps } from '@/replay/generate';
@@ -595,8 +595,8 @@ function LogoPanel({ components }: { components: ComponentEl[] }) {
                 current === id && 'bg-primary/10 ring-1 ring-primary/50',
               )}
             >
-              <span className="grid size-8 place-items-center rounded-md" style={LOGO_TILE}>
-                <BrandLogo glyph={b.glyph} size={20} />
+              <span className="grid size-8 place-items-center rounded-md" style={logoTile(b.glyph)}>
+                <BrandLogo glyph={b.glyph} size={logoSize(b.glyph, 30)} />
               </span>
             </button>
           ))}
@@ -623,8 +623,8 @@ function LogoTrigger({ id }: { id: string | undefined }) {
   const brand = useBrand(id);
   if (!brand) return <Sticker {...ICON} />;
   return (
-    <span className="grid size-[18px] place-items-center rounded" style={LOGO_TILE}>
-      <BrandLogo glyph={brand.glyph} size={13} />
+    <span className="grid size-[18px] place-items-center rounded" style={logoTile(brand.glyph)}>
+      <BrandLogo glyph={brand.glyph} size={logoSize(brand.glyph, 19)} />
     </span>
   );
 }

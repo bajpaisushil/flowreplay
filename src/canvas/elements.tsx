@@ -4,7 +4,7 @@ import { currentBoard, getBoard, playbackRole, useElement, useStore } from '@/st
 import { connectorSlots, drawPath, resolveConnector, shapePath } from '@/lib/geometry';
 import { fillOf, onFill, stickyBg, strokeOf } from '@/lib/colors';
 import { CATALOG_BY_ID } from '@/library/catalog';
-import { BrandLogo, LOGO_TILE } from '@/library/BrandLogo';
+import { BrandLogo, logoSize, logoTile } from '@/library/BrandLogo';
 import { useBrand } from '@/library/brands';
 import { RichTextEditor, isDocEmpty, renderDocHTML } from '@/richtext';
 import { cn } from '@/lib/utils';
@@ -325,12 +325,12 @@ function ComponentIconView({ el, editing }: { el: ComponentEl; editing: boolean 
       <div
         style={{
           position: 'absolute', inset: 0, pointerEvents: 'auto', display: 'grid', placeItems: 'center',
-          borderRadius: Math.min(16, side * 0.25), background: '#fff',
+          borderRadius: Math.min(16, side * 0.25), background: brand?.glyph.tile ?? '#fff',
           boxShadow: '0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 14px -6px rgb(0 0 0 / 0.18)',
         }}
       >
         {brand
-          ? <BrandLogo glyph={brand.glyph} size={side * 0.6} />
+          ? <BrandLogo glyph={brand.glyph} size={logoSize(brand.glyph, side) * 0.92} />
           : <Icon size={side * 0.5} strokeWidth={1.6} color={strokeOf(el.color)} />}
       </div>
       {(el.text || el.sub || editing) && (
@@ -387,11 +387,11 @@ function ComponentCardView({ el, editing }: { el: ComponentEl; editing: boolean 
           style={{
             flex: 'none', width: tile ? 36 : 32, height: tile ? 36 : 32, borderRadius: 9, display: 'grid', placeItems: 'center',
             ...(brand
-              ? LOGO_TILE
+              ? logoTile(brand.glyph)
               : { background: solid ? 'rgb(255 255 255 / 0.18)' : `color-mix(in srgb, ${stroke} 16%, var(--canvas))`, color: solid ? fg : stroke }),
           }}
         >
-          {brand ? <BrandLogo glyph={brand.glyph} size={tile ? 22 : 20} /> : <Icon size={tile ? 20 : 18} strokeWidth={1.8} />}
+          {brand ? <BrandLogo glyph={brand.glyph} size={logoSize(brand.glyph, tile ? 34 : 31)} /> : <Icon size={tile ? 20 : 18} strokeWidth={1.8} />}
         </div>
         <div style={{ minWidth: 0, flex: tile ? 'none' : 1, maxWidth: '100%' }}>
           <Label

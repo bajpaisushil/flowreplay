@@ -30,8 +30,13 @@ export function BrandLogo({ glyph, size, style }: { glyph: BrandGlyph; size: num
   );
 }
 
-/** Logos are drawn for light backgrounds, so they sit on a white tile in both themes. */
-export const LOGO_TILE: CSSProperties = {
-  background: '#fff',
-  boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / 0.08)',
-};
+/**
+ * Full-colour logos are drawn for light backgrounds, so they sit on a white tile in both themes;
+ * single-colour marks sit on a tile of their brand colour, like an app icon.
+ */
+export function logoTile(glyph: BrandGlyph): CSSProperties {
+  return { background: glyph.tile ?? '#fff', boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / 0.08)' };
+}
+
+/** Logo size for a tile `box` px wide: marks on a coloured tile get more breathing room. */
+export const logoSize = (glyph: BrandGlyph, box: number) => Math.round(box * (glyph.tile ? 0.56 : 0.66));

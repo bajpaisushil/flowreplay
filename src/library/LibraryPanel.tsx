@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { useStore } from '@/store';
 import type { Color, ConnectorEnd, El, ShapeKind } from '@/types';
 import { refreshModels, useModelList, type ModelList } from './aiModels';
-import { BrandLogo, LOGO_TILE } from './BrandLogo';
+import { BrandLogo, logoSize, logoTile } from './BrandLogo';
 import { brandId, getBrand, modelBrand, useBrand } from './brands';
 import { CATALOG, CATALOG_BY_ID, CATEGORIES, POPULAR_SERVICES, type CatalogItem, type NamedService } from './catalog';
 import { buildLibraryItem, setDragPayload, type LibPayload } from './dnd';
@@ -107,13 +107,13 @@ const modelPayload = (m: AiModel): LibPayload => {
 };
 const customPayload = (name: string): LibPayload => ({ kind: 'component', id: 'custom', text: name });
 
-/** The brand's logo on a white tile when there is one, else the kind's icon. */
+/** The brand's logo on its tile when there is one, else the kind's icon. */
 function IconChip({ item, logo }: { item: CatalogItem; logo?: string }) {
   const brand = useBrand(logo);
   if (brand) {
     return (
-      <span className="grid size-6 shrink-0 place-items-center rounded-md" style={LOGO_TILE}>
-        <BrandLogo glyph={brand.glyph} size={15} />
+      <span className="grid size-6 shrink-0 place-items-center rounded-md" style={logoTile(brand.glyph)}>
+        <BrandLogo glyph={brand.glyph} size={logoSize(brand.glyph, 23)} />
       </span>
     );
   }
