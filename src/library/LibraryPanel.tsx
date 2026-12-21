@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils';
 import { useStore } from '@/store';
 import type { Color, ConnectorEnd, El, ShapeKind } from '@/types';
 import { refreshModels, useModelList, type ModelList } from './aiModels';
+import { BrandLogo, LOGO_TILE } from './BrandLogo';
+import { brandId, modelBrand, useBrand } from './brands';
 import { CATALOG, CATALOG_BY_ID, CATEGORIES, POPULAR_SERVICES, type CatalogItem, type NamedService } from './catalog';
 import { buildLibraryItem, setDragPayload, type LibPayload } from './dnd';
 import { latestByProvider, type AiModel } from './modelList';
@@ -94,11 +96,20 @@ const LABEL = 'line-clamp-2 min-w-0 break-words';
 const SERVICE_CAP = 10;
 const MODEL_CAP = 6;
 
-const servicePayload = (s: NamedService): LibPayload => ({ kind: 'component', id: s.kind, text: s.name });
-const modelPayload = (m: AiModel): LibPayload => ({ kind: 'component', id: 'llm', text: m.name, sub: m.provider });
+const servicePayload = (s: NamedService): LibPayload => ({ kind: 'component', id: s.kind, text: s.name, icon: brandId(s.name) });
+const modelPayload = (m: AiModel): LibPayload => ({ kind: 'component', id: 'llm', text: m.name, sub: m.provider, icon: modelBrand(m) });
 const customPayload = (name: string): LibPayload => ({ kind: 'component', id: 'custom', text: name });
 
-function IconChip({ item }: { item: CatalogItem }) {
+/** The brand's logo on a white tile when there is one, else the kind's icon. */
+function IconChip({ item, logo }: { item: CatalogItem; logo?: string }) {
+  const brand = useBrand(logo);
+  if (brand) {
+    return (
+      <span className="grid size-6 shrink-0 place-items-center rounded-md" style={LOGO_TILE}>
+        <BrandLogo glyph={brand.glyph} size={15} />
+      </span>
+    );
+  }
   const Icon = item.icon;
   return (
     <span
@@ -125,7 +136,7 @@ function ServiceItem({ service }: { service: NamedService }) {
   if (!item) return null;
   return (
     <LibItem payload={servicePayload(service)} title={`${service.name} · ${item.label}`} className={GRID_ITEM}>
-      <IconChip item={item} />
+      <IconChip item={item} logo={brandId(service.name)} />
       <span className={LABEL}>{service.name}</span>
     </LibItem>
   );
@@ -138,7 +149,7 @@ function ModelItem({ model }: { model: AiModel }) {
   const added = model.created ? ` · added ${MONTH.format(model.created * 1000)}` : '';
   return (
     <LibItem payload={modelPayload(model)} title={`${model.name} · ${model.provider}${added}`} className={GRID_ITEM}>
-      <IconChip item={LLM} />
+      <IconChip item={LLM} logo={modelBrand(model)} />
       <span className="min-w-0 flex-1 truncate">{model.name}</span>
       <span className="max-w-[42%] shrink-0 truncate text-[11px] text-muted-foreground">{model.provider}</span>
     </LibItem>

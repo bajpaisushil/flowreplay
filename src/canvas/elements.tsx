@@ -4,6 +4,8 @@ import { currentBoard, getBoard, playbackRole, useElement, useStore } from '@/st
 import { connectorSlots, drawPath, resolveConnector, shapePath } from '@/lib/geometry';
 import { fillOf, onFill, stickyBg, strokeOf } from '@/lib/colors';
 import { CATALOG_BY_ID } from '@/library/catalog';
+import { BrandLogo, LOGO_TILE } from '@/library/BrandLogo';
+import { useBrand } from '@/library/brands';
 import { RichTextEditor, isDocEmpty, renderDocHTML } from '@/richtext';
 import { cn } from '@/lib/utils';
 import { Box, Lock } from 'lucide-react';
@@ -315,6 +317,7 @@ function FrameView({ el, editing }: { el: FrameEl; editing: boolean }) {
 function ComponentView({ el, editing }: { el: ComponentEl; editing: boolean }) {
   const item = CATALOG_BY_ID[el.kind];
   const Icon = item?.icon ?? Box;
+  const brand = useBrand(el.icon);
   const stroke = strokeOf(el.color);
   const solid = el.fill === 'solid';
   const fg = onFill(el.color, el.fill);
@@ -340,10 +343,12 @@ function ComponentView({ el, editing }: { el: ComponentEl; editing: boolean }) {
         <div
           style={{
             flex: 'none', width: tile ? 36 : 32, height: tile ? 36 : 32, borderRadius: 9, display: 'grid', placeItems: 'center',
-            background: solid ? 'rgb(255 255 255 / 0.18)' : `color-mix(in srgb, ${stroke} 16%, var(--canvas))`, color: solid ? fg : stroke,
+            ...(brand
+              ? LOGO_TILE
+              : { background: solid ? 'rgb(255 255 255 / 0.18)' : `color-mix(in srgb, ${stroke} 16%, var(--canvas))`, color: solid ? fg : stroke }),
           }}
         >
-          <Icon size={tile ? 20 : 18} strokeWidth={1.8} />
+          {brand ? <BrandLogo glyph={brand.glyph} size={tile ? 22 : 20} /> : <Icon size={tile ? 20 : 18} strokeWidth={1.8} />}
         </div>
         <div style={{ minWidth: 0, flex: tile ? 'none' : 1, maxWidth: '100%' }}>
           <Label

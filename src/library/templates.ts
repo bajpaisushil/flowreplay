@@ -5,6 +5,7 @@ import {
 import { link, makeBoard, makeComponent, makeDoc, makeFrame, makeShape, makeSticky, makeText } from '@/lib/factory';
 import { uid } from '@/lib/utils';
 import type { Board, Color, ConnectorEl, Doc, El, ShapeKind, TextEl } from '@/types';
+import { brandForName } from './brands';
 
 export interface Template {
   id: string;
@@ -122,8 +123,11 @@ function notes(b: B, hEst: number, blocks: J[]) {
 const X = (col: number) => 500 + col * 300;
 const Y = (row: number) => 80 + row * 130;
 
-const comp = (b: B, kind: string, col: number, row: number, text: string, sub?: string) =>
-  b.add(makeComponent(kind, X(col), Y(row), sub ? { text, sub } : { text }));
+/** A product named in the label or sublabel ("PostgreSQL", "Stripe") brings its logo. */
+const comp = (b: B, kind: string, col: number, row: number, text: string, sub?: string) => {
+  const icon = brandForName(sub) ?? brandForName(text);
+  return b.add(makeComponent(kind, X(col), Y(row), { text, ...(sub ? { sub } : {}), ...(icon ? { icon } : {}) }));
+};
 
 /** Frame enclosing grid cells [c0..c1] × [r0..r1] with 40px padding. */
 const frameCells = (b: B, text: string, c0: number, r0: number, c1: number, r1: number) =>

@@ -1,5 +1,6 @@
 import type { ComponentEl, El } from '@/types';
 import { link, makeComponent } from '@/lib/factory';
+import { brandForName } from './brands';
 import { makeFlowNode } from './flowNodes';
 
 /** A ready-made, pre-connected snippet. `build()` returns fresh elements at local coordinates near 0,0. */
@@ -18,7 +19,8 @@ const WIDE = 320;
 const ROW = 140;
 
 function comp(kind: string, x: number, y: number, text: string, sub?: string): ComponentEl {
-  return makeComponent(kind, x, y, sub ? { text, sub } : { text });
+  const icon = brandForName(sub) ?? brandForName(text);
+  return makeComponent(kind, x, y, { text, ...(sub ? { sub } : {}), ...(icon ? { icon } : {}) });
 }
 
 /** One node in the middle row fanning out to (or in from) three stacked nodes. */

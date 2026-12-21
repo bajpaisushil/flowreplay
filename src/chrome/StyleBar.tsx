@@ -6,7 +6,7 @@ import {
   ALargeSmall, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical,
   AlignHorizontalDistributeCenter, AlignStartHorizontal, AlignStartVertical, AlignVerticalDistributeCenter,
   ArrowDown, ArrowLeftRight, ArrowUp, Blend, BringToFront, Check, Component, CopyPlus, Ellipsis, Group, Lock,
-  LockOpen, Play, Search, SendToBack, Trash2, Type, Ungroup, type LucideIcon,
+  LockOpen, Play, Search, SendToBack, Sticker, Trash2, Type, Ungroup, type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +20,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { COLOR_NAMES, fillOf, strokeOf } from '@/lib/colors';
 import { cn, isMac, modKey } from '@/lib/utils';
 import { CATALOG, CATALOG_BY_ID, CATEGORIES, type CatalogItem } from '@/library/catalog';
+import { BrandLogo, LOGO_TILE } from '@/library/BrandLogo';
+import { useBrand, useBrands } from '@/library/brands';
 import { generateSteps } from '@/replay/generate';
 import { getBoard, useBoard, useStore, type AlignMode, type ElPatch } from '@/store';
 import {
@@ -461,7 +463,7 @@ function KindPanel({ components }: { components: ComponentEl[] }) {
       if (el.type !== 'component') return {};
       // A label that still reads as the old kind's default follows the kind; anything the user typed is kept.
       const customised = el.text.trim() !== '' && el.text !== CATALOG_BY_ID[el.kind]?.label;
-      return { kind: item.id, text: customised ? el.text : item.label, color: item.color };
+      return { kind: item.id, text: customised ? el.text : item.label, color: item.color, icon: undefined };
     });
 
   return (
@@ -524,6 +526,101 @@ function KindPanel({ components }: { components: ComponentEl[] }) {
         />
       </div>
     </div>
+  );
+}
+
+const LOGO_LIMIT = 60;
+
+/** Pick a brand logo for the selected components; a label still reading as the kind's default takes the brand's name. */
+function LogoPanel({ components }: { components: ComponentEl[] }) {
+  const [query, setQuery] = useState('');
+  const brands = useBrands();
+  const current = common(components, 'icon');
+  const targets = idsOf(components);
+  const needle = query.trim().toLowerCase();
+
+  const list = useMemo(() => {
+    if (!brands) return [];
+    const seen = new Set<string>();
+    return Object.entries(brands)
+      .filter(([, b]) => {
+        const key = b.name.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return !needle || key.includes(needle);
+      })
+      .sort(([, a], [, b]) => {
+        const as = a.name.toLowerCase().startsWith(needle), bs = b.name.toLowerCase().startsWith(needle);
+        return as === bs ? a.name.localeCompare(b.name) : as ? -1 : 1;
+      });
+  }, [brands, needle]);
+  const shown = list.slice(0, LOGO_LIMIT);
+
+  const setLogo = (id: string | undefined, name?: string) =>
+    store().updateElements(targets, (el) => {
+      if (el.type !== 'component') return {};
+      const defaultLabel = el.text.trim() === '' || el.text === CATALOG_BY_ID[el.kind]?.label;
+      return { icon: id, ...(id && name && defaultLabel ? { text: name } : {}) };
+    });
+
+  return (
+    <div className="w-64">
+      <div className="relative">
+        <Search size={14} strokeWidth={1.75} className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={query} placeholder="Search logos, e.g. Postgres" aria-label="Search logos"
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            keepLocal(e);
+            if (e.key === 'Enter' && shown[0]) setLogo(shown[0][0], shown[0][1].name);
+          }}
+          className="pl-7"
+        />
+      </div>
+      <div className="-mx-1 mt-2 max-h-64 overflow-y-auto overscroll-contain px-1">
+        {!brands && <p className="px-2 py-6 text-center text-xs text-muted-foreground">Loading logos…</p>}
+        {brands && !list.length && <p className="px-2 py-6 text-center text-xs text-muted-foreground">No matching logos</p>}
+        <div className="grid grid-cols-5 gap-1">
+          {shown.map(([id, b]) => (
+            <button
+              key={id} type="button" title={b.name} aria-label={b.name} aria-pressed={current === id}
+              onClick={() => setLogo(id, b.name)}
+              className={cn(
+                'grid aspect-square place-items-center rounded-md outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50',
+                current === id && 'bg-primary/10 ring-1 ring-primary/50',
+              )}
+            >
+              <span className="grid size-8 place-items-center rounded-md" style={LOGO_TILE}>
+                <BrandLogo glyph={b.glyph} size={20} />
+              </span>
+            </button>
+          ))}
+        </div>
+        {list.length > shown.length && (
+          <p className="px-1 pt-2 text-[11px] text-muted-foreground">{list.length - shown.length} more — type to narrow down</p>
+        )}
+      </div>
+      <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
+        <span className="px-0.5 text-[11px] text-muted-foreground">Trademarks of their owners</span>
+        <Button
+          type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs"
+          disabled={!components.some((c) => c.icon)} onClick={() => setLogo(undefined)}
+        >
+          Remove
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The bar button shows the selection's logo when they share one. */
+function LogoTrigger({ id }: { id: string | undefined }) {
+  const brand = useBrand(id);
+  if (!brand) return <Sticker {...ICON} />;
+  return (
+    <span className="grid size-[18px] place-items-center rounded" style={LOGO_TILE}>
+      <BrandLogo glyph={brand.glyph} size={13} />
+    </span>
   );
 }
 
@@ -753,6 +850,9 @@ export function StyleBar() {
       <>
         <BarPopover autoFocus label="Component" trigger={<KindIcon {...ICON} />}>
           <KindPanel components={components} />
+        </BarPopover>
+        <BarPopover autoFocus label="Logo" trigger={<LogoTrigger id={common(components, 'icon')} />}>
+          <LogoPanel components={components} />
         </BarPopover>
         <Segmented
           inBar label="Layout" value={common(components, 'variant')} options={VARIANT_OPTS}

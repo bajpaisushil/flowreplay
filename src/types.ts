@@ -102,6 +102,8 @@ export interface ComponentEl extends Base {
   kind: string;
   text: string;
   sub?: string;
+  /** Brand logo id (library/brandIcons.ts), drawn instead of the kind's icon. */
+  icon?: string;
   color: Color;
   fill: FillStyle;
   variant: 'card' | 'tile';
