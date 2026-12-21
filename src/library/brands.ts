@@ -56,6 +56,35 @@ export function brandForName(label: string | undefined): string | undefined {
   return name ? brandId(name) : undefined;
 }
 
+const SERVICE_BY_NAME = new Map(SERVICES.map((s) => [s.name.toLowerCase(), brandId(s.name)]));
+
+/** Model families whose names are unmistakable, so a label like "GPT-6.3" or "Claude Haiku" brings its logo. */
+const MODEL_FAMILIES: [RegExp, string][] = [
+  [/^(chat)?gpt\b/, 'openai'], [/^claude\b/, 'claude'], [/^gemini\b/, 'gemini'], [/^gemma\b/, 'gemma'], [/^grok\b/, 'grok'],
+  [/^llama\b/, 'meta'], [/^(mistral|mixtral|codestral|magistral|devstral|pixtral|ministral)\b/, 'mistral'],
+  [/^deepseek\b/, 'deepseek'], [/^(qwen|qwq)/, 'qwen'], [/^kimi\b/, 'kimi'], [/^glm-?\d/, 'zhipu'], [/^minimax\b/, 'minimax'],
+  [/^nemotron\b/, 'nvidia'],
+];
+
+/** The logo a component's label implies: a product named exactly ("Slack") or an AI model family ("GPT-6.3 Astra"). */
+export function labelBrand(label: string | undefined): string | undefined {
+  const text = label?.trim().toLowerCase();
+  if (!text) return undefined;
+  return SERVICE_BY_NAME.get(text) ?? MODEL_FAMILIES.find(([re]) => re.test(text))?.[1];
+}
+
+/**
+ * The logo once a component's label reads `text`, given the label and logo it had before editing.
+ * The logo follows the label: naming a product shows its logo, and a logo that came from the old label
+ * goes when that name is removed. A logo picked by hand for a label of your own stays while there is a label.
+ */
+export function iconForLabel(before: { text: string; icon?: string }, text: string): string | undefined {
+  const named = labelBrand(text);
+  if (named) return named;
+  if (!text.trim() || !before.icon) return undefined;
+  return before.icon === labelBrand(before.text) ? undefined : before.icon;
+}
+
 /** AI providers (OpenRouter's id prefix) to their logo. */
 const PROVIDER_BRAND: Record<string, string> = {
   openai: 'openai', anthropic: 'claude', google: 'gemini', 'x-ai': 'grok', meta: 'meta', 'meta-llama': 'meta',

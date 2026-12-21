@@ -5,7 +5,7 @@ import { connectorSlots, drawPath, resolveConnector, shapePath } from '@/lib/geo
 import { fillOf, onFill, stickyBg, strokeOf } from '@/lib/colors';
 import { CATALOG_BY_ID } from '@/library/catalog';
 import { BrandLogo, LOGO_TILE } from '@/library/BrandLogo';
-import { useBrand } from '@/library/brands';
+import { iconForLabel, useBrand } from '@/library/brands';
 import { RichTextEditor, isDocEmpty, renderDocHTML } from '@/richtext';
 import { cn } from '@/lib/utils';
 import { Box, Lock } from 'lucide-react';
@@ -29,11 +29,14 @@ function Label({
   id, text, editing, style, className, singleLine, placeholder,
 }: { id: string; text: string; editing: boolean; style?: CSSProperties; className?: string; singleLine?: boolean; placeholder?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  /** The element as it was when editing began: a component's logo follows its label from there. */
+  const before = useRef<El | undefined>(undefined);
 
   useLayoutEffect(() => {
     if (!editing) return;
     const node = ref.current;
     if (!node) return;
+    before.current = getBoard().elements[id];
     node.textContent = text;
     node.focus({ preventScroll: true });
     const range = document.createRange();
@@ -65,7 +68,9 @@ function Label({
       spellCheck={false}
       onInput={(e) => {
         const raw = (e.currentTarget.innerText ?? '').replace(/\n$/, '');
-        useStore.getState().patchSilent(id, { text: singleLine ? raw.replace(/\n/g, ' ') : raw });
+        const value = singleLine ? raw.replace(/\n/g, ' ') : raw;
+        const start = before.current;
+        useStore.getState().patchSilent(id, start?.type === 'component' ? { text: value, icon: iconForLabel(start, value) } : { text: value });
       }}
       onKeyDown={(e) => {
         e.stopPropagation();
