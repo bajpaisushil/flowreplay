@@ -22,6 +22,7 @@ import { cn, isMac, modKey } from '@/lib/utils';
 import { CATALOG, CATALOG_BY_ID, CATEGORIES, type CatalogItem } from '@/library/catalog';
 import { BrandLogo, LOGO_TILE } from '@/library/BrandLogo';
 import { useBrand, useBrands } from '@/library/brands';
+import { ICON_SIZE } from '@/library/dnd';
 import { generateSteps } from '@/replay/generate';
 import { getBoard, useBoard, useStore, type AlignMode, type ElPatch } from '@/store';
 import {
@@ -259,6 +260,14 @@ const VARIANT_OPTS: Opt<ComponentEl['variant']>[] = [
       <Glyph>
         <rect x="3.5" y="1.75" width="9" height="9" rx="2" />
         <path d="M4.5 13.75h7" />
+      </Glyph>
+    ),
+  },
+  {
+    value: 'icon', label: 'Icon only',
+    content: (
+      <Glyph>
+        <rect x="3" y="3" width="10" height="10" rx="2.5" />
       </Glyph>
     ),
   },
@@ -531,7 +540,7 @@ function KindPanel({ components }: { components: ComponentEl[] }) {
 
 const LOGO_LIMIT = 60;
 
-/** Pick a brand logo for the selected components; a label still reading as the kind's default takes the brand's name. */
+/** Pick a brand logo for the selected components. */
 function LogoPanel({ components }: { components: ComponentEl[] }) {
   const [query, setQuery] = useState('');
   const brands = useBrands();
@@ -556,12 +565,8 @@ function LogoPanel({ components }: { components: ComponentEl[] }) {
   }, [brands, needle]);
   const shown = list.slice(0, LOGO_LIMIT);
 
-  const setLogo = (id: string | undefined, name?: string) =>
-    store().updateElements(targets, (el) => {
-      if (el.type !== 'component') return {};
-      const defaultLabel = el.text.trim() === '' || el.text === CATALOG_BY_ID[el.kind]?.label;
-      return { icon: id, ...(id && name && defaultLabel ? { text: name } : {}) };
-    });
+  const setLogo = (id: string | undefined) =>
+    store().updateElements(targets, (el) => (el.type === 'component' ? { icon: id } : {}));
 
   return (
     <div className="w-64">
@@ -572,7 +577,7 @@ function LogoPanel({ components }: { components: ComponentEl[] }) {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             keepLocal(e);
-            if (e.key === 'Enter' && shown[0]) setLogo(shown[0][0], shown[0][1].name);
+            if (e.key === 'Enter' && shown[0]) setLogo(shown[0][0]);
           }}
           className="pl-7"
         />
@@ -584,7 +589,7 @@ function LogoPanel({ components }: { components: ComponentEl[] }) {
           {shown.map(([id, b]) => (
             <button
               key={id} type="button" title={b.name} aria-label={b.name} aria-pressed={current === id}
-              onClick={() => setLogo(id, b.name)}
+              onClick={() => setLogo(id)}
               className={cn(
                 'grid aspect-square place-items-center rounded-md outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50',
                 current === id && 'bg-primary/10 ring-1 ring-primary/50',
@@ -856,7 +861,14 @@ export function StyleBar() {
         </BarPopover>
         <Segmented
           inBar label="Layout" value={common(components, 'variant')} options={VARIANT_OPTS}
-          onChange={(variant) => set(components, { variant })}
+          onChange={(variant) =>
+            store().updateElements(idsOf(components), (el) => {
+              if (el.type !== 'component' || el.variant === variant) return {};
+              // icon-only is a small square; leaving it restores a card's size (height then grows to fit)
+              if (variant === 'icon') return { variant, w: ICON_SIZE, h: ICON_SIZE };
+              if (el.variant === 'icon') return { variant, w: 168, h: 64 };
+              return { variant };
+            })}
         />
       </>
     )]);

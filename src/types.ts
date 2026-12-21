@@ -106,7 +106,8 @@ export interface ComponentEl extends Base {
   icon?: string;
   color: Color;
   fill: FillStyle;
-  variant: 'card' | 'tile';
+  /** card: icon + label in a row · tile: icon over label · icon: the icon alone, label (if any) underneath. */
+  variant: 'card' | 'tile' | 'icon';
 }
 
 export type El = ShapeEl | TextEl | StickyEl | DrawEl | ConnectorEl | ImageEl | FrameEl | ComponentEl;

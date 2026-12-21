@@ -5,7 +5,7 @@ import { connectorSlots, drawPath, resolveConnector, shapePath } from '@/lib/geo
 import { fillOf, onFill, stickyBg, strokeOf } from '@/lib/colors';
 import { CATALOG_BY_ID } from '@/library/catalog';
 import { BrandLogo, LOGO_TILE } from '@/library/BrandLogo';
-import { iconForLabel, useBrand } from '@/library/brands';
+import { useBrand } from '@/library/brands';
 import { RichTextEditor, isDocEmpty, renderDocHTML } from '@/richtext';
 import { cn } from '@/lib/utils';
 import { Box, Lock } from 'lucide-react';
@@ -29,14 +29,11 @@ function Label({
   id, text, editing, style, className, singleLine, placeholder,
 }: { id: string; text: string; editing: boolean; style?: CSSProperties; className?: string; singleLine?: boolean; placeholder?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  /** The element as it was when editing began: a component's logo follows its label from there. */
-  const before = useRef<El | undefined>(undefined);
 
   useLayoutEffect(() => {
     if (!editing) return;
     const node = ref.current;
     if (!node) return;
-    before.current = getBoard().elements[id];
     node.textContent = text;
     node.focus({ preventScroll: true });
     const range = document.createRange();
@@ -68,9 +65,7 @@ function Label({
       spellCheck={false}
       onInput={(e) => {
         const raw = (e.currentTarget.innerText ?? '').replace(/\n$/, '');
-        const value = singleLine ? raw.replace(/\n/g, ' ') : raw;
-        const start = before.current;
-        useStore.getState().patchSilent(id, start?.type === 'component' ? { text: value, icon: iconForLabel(start, value) } : { text: value });
+        useStore.getState().patchSilent(id, { text: singleLine ? raw.replace(/\n/g, ' ') : raw });
       }}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -319,7 +314,50 @@ function FrameView({ el, editing }: { el: FrameEl; editing: boolean }) {
   );
 }
 
-function ComponentView({ el, editing }: { el: ComponentEl; editing: boolean }) {
+/** Icon-only components draw just their logo; a label, when given, sits underneath. */
+function ComponentIconView({ el, editing }: { el: ComponentEl; editing: boolean }) {
+  const item = CATALOG_BY_ID[el.kind];
+  const Icon = item?.icon ?? Box;
+  const brand = useBrand(el.icon);
+  const side = Math.min(el.w, el.h);
+  return (
+    <>
+      <div
+        style={{
+          position: 'absolute', inset: 0, pointerEvents: 'auto', display: 'grid', placeItems: 'center',
+          borderRadius: Math.min(16, side * 0.25), background: '#fff',
+          boxShadow: '0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 14px -6px rgb(0 0 0 / 0.18)',
+        }}
+      >
+        {brand
+          ? <BrandLogo glyph={brand.glyph} size={side * 0.6} />
+          : <Icon size={side * 0.5} strokeWidth={1.6} color={strokeOf(el.color)} />}
+      </div>
+      {(el.text || el.sub || editing) && (
+        <div
+          style={{
+            position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)', marginTop: 8,
+            width: 'max-content', maxWidth: Math.max(el.w * 2.5, 160), textAlign: 'center', pointerEvents: 'none',
+          }}
+        >
+          <Label
+            id={el.id} text={el.text} editing={editing} placeholder={editing ? 'Label' : undefined}
+            style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.25, textAlign: 'center', color: 'var(--foreground)', pointerEvents: 'auto' }}
+          />
+          {el.sub && (
+            <div style={{ fontSize: 11.5, lineHeight: 1.3, marginTop: 1, color: 'var(--muted-foreground)', overflowWrap: 'anywhere' }}>{el.sub}</div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function ComponentView(props: { el: ComponentEl; editing: boolean }) {
+  return props.el.variant === 'icon' ? <ComponentIconView {...props} /> : <ComponentCardView {...props} />;
+}
+
+function ComponentCardView({ el, editing }: { el: ComponentEl; editing: boolean }) {
   const item = CATALOG_BY_ID[el.kind];
   const Icon = item?.icon ?? Box;
   const brand = useBrand(el.icon);

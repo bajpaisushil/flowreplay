@@ -10,7 +10,7 @@ import { useStore } from '@/store';
 import type { Color, ConnectorEnd, El, ShapeKind } from '@/types';
 import { refreshModels, useModelList, type ModelList } from './aiModels';
 import { BrandLogo, LOGO_TILE } from './BrandLogo';
-import { brandId, modelBrand, useBrand } from './brands';
+import { brandId, getBrand, modelBrand, useBrand } from './brands';
 import { CATALOG, CATALOG_BY_ID, CATEGORIES, POPULAR_SERVICES, type CatalogItem, type NamedService } from './catalog';
 import { buildLibraryItem, setDragPayload, type LibPayload } from './dnd';
 import { latestByProvider, type AiModel } from './modelList';
@@ -96,8 +96,15 @@ const LABEL = 'line-clamp-2 min-w-0 break-words';
 const SERVICE_CAP = 10;
 const MODEL_CAP = 6;
 
-const servicePayload = (s: NamedService): LibPayload => ({ kind: 'component', id: s.kind, text: s.name, icon: brandId(s.name) });
-const modelPayload = (m: AiModel): LibPayload => ({ kind: 'component', id: 'llm', text: m.name, sub: m.provider, icon: modelBrand(m) });
+/** With a logo, a product or model is added as that logo alone; without one (or before logos load), as a named card. */
+const servicePayload = (s: NamedService): LibPayload => {
+  const icon = brandId(s.name);
+  return getBrand(icon) ? { kind: 'component', id: s.kind, icon } : { kind: 'component', id: s.kind, text: s.name };
+};
+const modelPayload = (m: AiModel): LibPayload => {
+  const icon = modelBrand(m);
+  return getBrand(icon) ? { kind: 'component', id: 'llm', icon } : { kind: 'component', id: 'llm', text: m.name, sub: m.provider };
+};
 const customPayload = (name: string): LibPayload => ({ kind: 'component', id: 'custom', text: name });
 
 /** The brand's logo on a white tile when there is one, else the kind's icon. */

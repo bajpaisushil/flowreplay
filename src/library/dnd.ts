@@ -8,8 +8,14 @@ import { PATTERNS } from './patterns';
 /** Drag-and-drop bridge between the library panel and the canvas. */
 export const LIB_MIME = 'application/x-flowreplay';
 
-/** `text` / `sub` override a component's label and sublabel; `icon` gives it a brand logo. */
+/**
+ * `text` / `sub` override a component's label and sublabel. `icon` makes it an icon-only component
+ * showing that brand logo, with no label: names can be typed on later.
+ */
 export type LibPayload = { kind: 'component' | 'flow' | 'pattern'; id: string; text?: string; sub?: string; icon?: string };
+
+/** Icon-only components are square, a card's height. */
+export const ICON_SIZE = 64;
 
 /** Call from a library item's `onDragStart`. */
 export function setDragPayload(e: DragEvent, p: LibPayload): void {
@@ -23,11 +29,8 @@ export function buildLibraryItem(p: LibPayload): El[] | null {
     case 'component': {
       const item = CATALOG.find((c) => c.id === p.id);
       if (!item) return null;
-      return [makeComponent(item.id, 0, 0, {
-        ...(p.text ? { text: p.text } : {}),
-        ...(p.sub ? { sub: p.sub } : {}),
-        ...(p.icon ? { icon: p.icon } : {}),
-      })];
+      if (p.icon) return [makeComponent(item.id, 0, 0, { icon: p.icon, text: '', variant: 'icon', w: ICON_SIZE, h: ICON_SIZE })];
+      return [makeComponent(item.id, 0, 0, { ...(p.text ? { text: p.text } : {}), ...(p.sub ? { sub: p.sub } : {}) })];
     }
     case 'flow': {
       const node = FLOW_NODES.find((n) => n.id === p.id);
